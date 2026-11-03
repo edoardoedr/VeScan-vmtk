@@ -132,6 +132,7 @@ The only input of `main_vmtk.py` is a JSON config ([`configs/vmtk/example.json`]
 
 **Parameters you are likely to change.**
 - `pipeline.clip.max_generations` (8): how many generations the cut keeps.
+- `pipeline.clip.generation_lobes` (`null` = all): the lobes where `max_generations` applies, e.g. `["RUL", "RML"]`; the other lobes are not cut (needs the anatomy stage).
 - `pipeline.surfaces.preprocess.target_points` (100000): the size of the surface VMTK works on; about 100k points gives a good tree.
 - `pipeline.centerlines.endpoints.start_point`: an LPS point, if the automatic root lands in the wrong place.
 - `pipeline.lobes.enabled`: to run on a subset of the lobes. The labels keep the five-lobe scale, and the vessels of an excluded lobe stay on the main right/left tier instead of becoming unclassified.
