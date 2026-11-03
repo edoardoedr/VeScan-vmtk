@@ -1,0 +1,35 @@
+# Packages only vescan_vmtk (VeScan's pipeline with the VMTK centerlines):
+#   pip install -e .                                         (development, from the repo root)
+#   pip install "vescan-vmtk @ git+https://github.com/edoardoedr/VeScan-vmtk@<tag>"
+# vtk and vmtk (the vtkvmtk Python wrapping) are not pip dependencies: they come from the conda env
+# built as in BUILD_GUIDE.md (VMTK compiled against that env's VTK), and a pip vtk would replace it.
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vescan-vmtk"
+version = "0.1.0"
+description = "VeScan VMTK: centerline trees of the pulmonary arteries, veins and airways with VMTK, anatomical segments and crossing vessels"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Edoardo De Rose" }]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "SimpleITK>=2.3",
+    "pyfqmr",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+vescan-vmtk = "vescan_vmtk.main:main"
+
+[project.urls]
+Repository = "https://github.com/edoardoedr/VeScan-vmtk"
+
+[tool.setuptools.packages.find]
+include = ["vescan_vmtk*"]

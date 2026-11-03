@@ -67,15 +67,15 @@ import sys
 
 import pandas as pd
 
-# Mirrors vescan.stages.build_lobe_segments.FISSURE_LABEL. Copied
+# Mirrors FISSURE_LABEL in vescan_{vmtk,field}/stages/surfaces/lobe_segments.py. Copied
 # rather than imported because that module pulls in vtk, and aggregating
 # finished JSON files must not require a working VMTK install. Unknown
 # values fall through to the raw number, so a future fissure value shows up
 # as itself instead of vanishing.
 FISSURE_LABEL = {
-    70: "Scissura orizzontale destra",
-    71: "Scissura obliqua destra",
-    72: "Scissura obliqua sinistra",
+    70: "Right horizontal fissure",
+    71: "Right oblique fissure",
+    72: "Left oblique fissure",
 }
 
 STATISTICS_FILENAME = "statistics.json"
