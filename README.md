@@ -101,7 +101,7 @@ python -m pytest tests/vmtk
    python main_vmtk.py --config my_dataset.json --structures artery # one structure only
    ```
 
-4. **Look** at `results/<patient>/final_export_<structure>/` in 3D Slicer (see [below](#visualizing-results-in-3d-slicer)), and collect the crossing statistics of the whole dataset with `python aggregate_statistics.py results/ -o crossings.xlsx`.
+4. **Look** at `results/<patient>/final_export_<structure>/` in 3D Slicer (see [below](#visualizing-results-in-3d-slicer)), and collect the crossing statistics of the whole dataset with `python statistics_scripts/aggregate_statistics.py results/ -o crossings.xlsx`.
 
 A structure takes 2-8 min, mostly in VMTK's branch extraction. Patients are independent, so `--jobs` scales a dataset almost linearly while memory lasts (a few GB per process).
 
@@ -199,7 +199,7 @@ VeScan-vmtk/
 ├── tests/vmtk/                    # pytest suite (synthetic surfaces, VMTK on a Y tube)
 ├── docs/                        # one page per stage (surfaces, centerlines, anatomy, surface_labels, clip)
 ├── docs/images/                  # logo, 3D Slicer screenshots
-├── aggregate_statistics.py        # statistics.json of many patients -> .xlsx
+├── statistics_scripts/aggregate_statistics.py  # statistics.json of many patients -> .xlsx
 ├── ColorTable*_EN.csv             # Slicer colour tables
 ├── BUILD_GUIDE.md                 # building VMTK with Python wrapping
 └── pyproject.toml
