@@ -56,15 +56,18 @@ This package replaces the `vescan/` package of the first release of this reposit
 
 The pipeline needs **VTK + a VMTK build with a working Python wrapping** (`from vmtk import vtkvmtkComputationalGeometryPython`). PyPI wheels of `vtk`/`itk` are runtime-only and cannot compile vtkVmtk, so VMTK is built from source in a conda environment, against conda-forge's VTK and ITK. **[BUILD_GUIDE.md](BUILD_GUIDE.md)** has the full steps, verified end to end on macOS arm64 (the same build also runs on Linux); in short:
 
-```bash
-conda create -n vescan python=3.11 -y
-conda activate vescan
-conda install -c conda-forge "vtk=9.5.2" "itk=5.4.6" "libitk-devel=5.4.6" cmake compilers -y
+Python 3.12 and VTK 9.6.2, the versions of 3D Slicer 5.12:
 
-git clone https://github.com/vmtk/vmtk.git
+```bash
+conda create -n vescan python=3.12 -y
+conda activate vescan
+conda install -c conda-forge --override-channels "vtk=9.6.2" "itk=5.4" "libitk-devel=5.4" cmake compilers \
+  "numpy=2.4" "scipy=1.17" pip -y
+
+git clone https://github.com/edoardoedr/vmtk.git        # fork of vmtk/vmtk; verified at commit 7efa98c
 cmake -S vmtk -B vmtk-build-dir -DVMTK_USE_SUPERBUILD=OFF \
-  -DVTK_DIR=$CONDA_PREFIX/lib/cmake/vtk-9.5 -DITK_DIR=$CONDA_PREFIX/lib/cmake/ITK-5.4 \
-  -DVMTK_PYTHON_VERSION=python3.11 -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3.11 \
+  -DVTK_DIR=$CONDA_PREFIX/lib/cmake/vtk-9.6 -DITK_DIR=$CONDA_PREFIX/lib/cmake/ITK-5.4 \
+  -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3.12 \
   -DPython3_ROOT_DIR=$CONDA_PREFIX -DPython3_FIND_STRATEGY=LOCATION \
   -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release
 LIBRARY_PATH=$CONDA_PREFIX/lib cmake --build vmtk-build-dir -j$(nproc 2>/dev/null || sysctl -n hw.ncpu)
@@ -73,11 +76,11 @@ cmake --install vmtk-build-dir --prefix "$CONDA_PREFIX"
 # then VeScan itself, in the same environment
 git clone https://github.com/edoardoedr/VeScan-vmtk
 cd VeScan-vmtk
-pip install -e ".[test]"          # numpy, scipy, SimpleITK, pyfqmr; vtk and vmtk stay conda's
+pip install "SimpleITK==2.5.5" -e ".[test]"   # numpy, scipy, SimpleITK, pyfqmr; vtk and vmtk stay conda's
 python -m pytest tests/vmtk
 ```
 
-`vtk` and `vmtk` are deliberately not pip dependencies: a pip `vtk` would replace the conda one VMTK was compiled against. Install the other packages with `pip`, not `conda install`, for the same reason. BUILD_GUIDE also documents the issues hit along the way: non-obvious CMake flags, linker flags on macOS, a wrong default install path.
+`vtk` and `vmtk` are deliberately not pip dependencies: a pip `vtk` would replace the conda one VMTK was compiled against. Install the other packages with `pip`, not `conda install`, for the same reason. SimpleITK comes from pip too: conda-forge's build clashes with the ITK libraries that the VMTK build needs. Keep VTK 9.6: the anatomy stage gives different results on VTK 9.7. BUILD_GUIDE also documents the issues hit along the way: non-obvious CMake flags, linker flags on macOS, a wrong default install path.
 
 ## Quick start
 

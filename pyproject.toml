@@ -2,7 +2,8 @@
 #   pip install -e .                                         (development, from the repo root)
 #   pip install "vescan-vmtk @ git+https://github.com/edoardoedr/VeScan-vmtk@<tag>"
 # vtk and vmtk (the vtkvmtk Python wrapping) are not pip dependencies: they come from the conda env
-# built as in BUILD_GUIDE.md (VMTK compiled against that env's VTK), and a pip vtk would replace it.
+# built as in BUILD_GUIDE.md (VMTK compiled against that env's VTK 9.6.2, the version of 3D Slicer 5.12),
+# and a pip vtk would replace it.
 
 [build-system]
 requires = ["setuptools>=64"]
@@ -10,15 +11,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vescan-vmtk"
-version = "1.0.0"
+version = "1.1.0"
 description = "VeScan VMTK: centerline trees of the pulmonary arteries, veins and airways with VMTK, anatomical segments and crossing vessels"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 authors = [{ name = "Edoardo De Rose" }]
 dependencies = [
-    "numpy>=1.26",
-    "scipy>=1.11",
-    "SimpleITK>=2.3",
+    "numpy>=2.4",
+    "scipy>=1.17",
+    "SimpleITK>=2.5",
     "pyfqmr",
 ]
 

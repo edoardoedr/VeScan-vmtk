@@ -1,8 +1,9 @@
-# Guide: building VMTK with VTK 9.5.2 / ITK 5.4.6 (conda, standalone)
+# Guide: building VMTK with VTK 9.6.2 / ITK 5.4 for Python 3.12 (conda, standalone)
 
 Step-by-step guide, verified end-to-end on macOS (osx-arm64), for compiling VMTK
-standalone (not inside Slicer) against VTK 9.5.2 and ITK 5.4.6 installed via
-conda-forge, with working Python wrapping.
+standalone (not inside Slicer) against VTK 9.6.2 and ITK 5.4 installed via
+conda-forge, with working Python wrapping. Python 3.12 and VTK 9.6.2 are
+3D Slicer 5.12's versions.
 
 Every command below was actually run and verified in a real build session —
 including the three issues found along the way (see "Notes and known issues"
@@ -17,13 +18,13 @@ section at the bottom).
 ## 1. Create the conda environment
 
 ```bash
-conda create -n vescan python=3.11 -y
+conda create -n vescan python=3.12 -y
 conda activate vescan
 ```
 
 > Note: the Python version must have a build available on conda-forge for
 > the chosen VTK/ITK version. Check with:
-> `conda search -c conda-forge "vtk=9.5.2" | grep py311`
+> `conda search -c conda-forge --override-channels "vtk=9.6.2" | grep py312`
 
 ## 2. Install VTK, ITK, and the toolchain from conda-forge
 
@@ -32,11 +33,12 @@ runtime-only (no headers, no `*Config.cmake` files) and don't allow compiling
 C++ code such as `vtkVmtk` against them.
 
 ```bash
-conda install -n vescan -c conda-forge \
-  "vtk=9.5.2" \
-  "itk=5.4.6" \
-  "libitk-devel=5.4.6" \
-  cmake compilers -y
+conda install -n vescan -c conda-forge --override-channels \
+  "vtk=9.6.2" \
+  "itk=5.4" \
+  "libitk-devel=5.4" \
+  cmake compilers "numpy=2.4" "scipy=1.17" pip pytest -y
+pip install "SimpleITK==2.5.5" pyfqmr -e ./thalweg   # SimpleITK from pip, see note 9
 ```
 
 - `vtk` (conda-forge) already includes headers + `vtk-config.cmake`.
@@ -60,28 +62,30 @@ cmake -S /tmp/cmake-probe -B /tmp/cmake-probe/build
 rm -rf /tmp/cmake-probe
 ```
 
-Expected output: `VTK_VERSION=9.5.2` and `ITK_VERSION=5.4.6`, no errors.
+Expected output: `VTK_VERSION=9.6.2` and `ITK_VERSION=5.4.x`, no errors.
 
-## 3. Clone VMTK
+## 3. Get the VMTK sources
+
+Clone the fork [edoardoedr/vmtk](https://github.com/edoardoedr/vmtk) of [vmtk/vmtk](https://github.com/vmtk/vmtk); this guide was verified at its commit `7efa98c`:
 
 ```bash
 cd /path/to/vmtk_building
-git clone https://github.com/vmtk/vmtk.git
+git clone https://github.com/edoardoedr/vmtk.git
+git -C vmtk checkout 7efa98c          # optional: the verified commit
 ```
 
-(if the `vmtk/` folder already exists, skip this step)
+(Where the VMTK sources are a git submodule `vmtk/`, `git submodule update --init vmtk` instead.)
 
 ## 4. Configure the build
 
 ```bash
 conda activate vescan
 
-cmake -S vmtk -B vmtk-build-dir \
+cmake -S vmtk -B vmtk-build-dir-312 \
   -DVMTK_USE_SUPERBUILD=OFF \
-  -DVTK_DIR=$CONDA_PREFIX/lib/cmake/vtk-9.5 \
+  -DVTK_DIR=$CONDA_PREFIX/lib/cmake/vtk-9.6 \
   -DITK_DIR=$CONDA_PREFIX/lib/cmake/ITK-5.4 \
-  -DVMTK_PYTHON_VERSION=python3.11 \
-  -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3.11 \
+  -DPython3_EXECUTABLE=$CONDA_PREFIX/bin/python3.12 \
   -DPython3_ROOT_DIR=$CONDA_PREFIX \
   -DPython3_FIND_STRATEGY=LOCATION \
   -DBUILD_SHARED_LIBS=ON \
@@ -94,13 +98,13 @@ Explanation of the non-obvious flags (see also the notes section at the bottom):
 |---|---|
 | `VMTK_USE_SUPERBUILD=OFF` | Skips automatically downloading/building VTK/ITK from source: we already have them from conda-forge. |
 | `Python3_EXECUTABLE`, `Python3_ROOT_DIR`, `Python3_FIND_STRATEGY=LOCATION` | Without these, `find_package(Python3)` picks the highest Python version found on the system (e.g. the conda `base` env's) instead of the active env's, breaking the Python wrapping's ABI. |
-| `VMTK_PYTHON_VERSION=python3.11` | Works around a bug: `find_package(Python3 COMPONENTS Interpreter)` in VMTK's `CMakeLists.txt` doesn't populate the legacy variables (`PYTHON_VERSION_MAJOR`/`MINOR`) that this option is derived from by default. |
+| `VMTK_PYTHON_VERSION` | No longer needed from VMTK `7efa98c`: upstream derives it from `Python3_VERSION_*`. Before, it had to be passed (`-DVMTK_PYTHON_VERSION=python3.11`), or the install directory was `python.`. |
 | `BUILD_SHARED_LIBS=ON` | Without it, vtkVmtk's Python wrapping is **silently disabled** (the `vtkMacroKitPythonWrap` macro requires `BUILD_SHARED_LIBS=ON`), and in the non-superbuild path this option has no sensible default. |
 
 ## 5. Build
 
 ```bash
-LIBRARY_PATH=$CONDA_PREFIX/lib cmake --build vmtk-build-dir -j$(sysctl -n hw.ncpu)
+LIBRARY_PATH=$CONDA_PREFIX/lib cmake --build vmtk-build-dir-312 -j$(sysctl -n hw.ncpu)
 ```
 
 > `LIBRARY_PATH=$CONDA_PREFIX/lib` is **required on macOS**: VMTK's
@@ -122,7 +126,7 @@ build tree:
 
 ```bash
 conda activate vescan
-PYTHONPATH="$(pwd)/vmtk-build-dir/vtkVmtk/bin" \
+PYTHONPATH="$(pwd)/vmtk-build-dir-312/vtkVmtk/bin" \
 python3 -c "
 import vtkvmtkCommonPython
 print('OK:', vtkvmtkCommonPython.vtkvmtkMath())
@@ -130,13 +134,13 @@ print('OK:', vtkvmtkCommonPython.vtkvmtkMath())
 ```
 
 > `PYTHONPATH` is needed because the compiled modules (`vtkvmtkCommonPython.so`,
-> etc.) live in `vmtk-build-dir/vtkVmtk/bin/` and were never installed into
+> etc.) live in `vmtk-build-dir-312/vtkVmtk/bin/` and were never installed into
 > `site-packages`. **`DYLD_LIBRARY_PATH` is not needed**, though: CMake already
 > embeds `LC_RPATH` entries pointing to `$CONDA_PREFIX/lib` and to the build
 > tree itself into the `.so` files (the default behavior for build-tree
 > binaries), so the dynamic linker finds the VTK/ITK/vtkvmtk libraries on its
 > own — verifiable with
-> `otool -l vmtk-build-dir/vtkVmtk/bin/vtkvmtkCommonPython.so | grep -A2 LC_RPATH`.
+> `otool -l vmtk-build-dir-312/vtkVmtk/bin/vtkvmtkCommonPython.so | grep -A2 LC_RPATH`.
 
 Note: importing `vtkvmtkCommonPython` directly only works here, from the flat
 build tree. **This is not how VMTK is meant to be used normally** — see steps
@@ -144,22 +148,22 @@ build tree. **This is not how VMTK is meant to be used normally** — see steps
 
 ## 7. Install (required for actual use, not just testing)
 
-**Don't run `cmake --install vmtk-build-dir` with no arguments**: the project
-uses relative paths (e.g. `lib/python3.11/site-packages/vmtk`) resolved
+**Don't run `cmake --install vmtk-build-dir-312` with no arguments**: the project
+uses relative paths (e.g. `lib/python3.12/site-packages/vmtk`) resolved
 against `CMAKE_INSTALL_PREFIX`, which defaults to `/usr/local` — a system
 directory that requires `sudo` and, regardless, isn't where the conda env's
 Python looks for packages. Install into the conda env itself instead:
 
 ```bash
 conda activate vescan
-cmake --install vmtk-build-dir --prefix "$CONDA_PREFIX"
+cmake --install vmtk-build-dir-312 --prefix "$CONDA_PREFIX"
 ```
 
 This way:
 - the executables (`vmtk`, `vmtksurfaceviewer`, etc.) end up in
   `$CONDA_PREFIX/bin`, already on `PATH` when the env is active;
 - the `vmtk` Python package (`.py` scripts + compiled `vtkvmtk*Python.so`
-  modules) ends up in `$CONDA_PREFIX/lib/python3.11/site-packages/vmtk`,
+  modules) ends up in `$CONDA_PREFIX/lib/python3.12/site-packages/vmtk`,
   already on `sys.path`.
 
 No environment variables need to be set by hand after this step.
@@ -236,14 +240,25 @@ vmtksurfaceviewer --help
    same directory as the `vmtk` package — true only after a proper install
    (point 7), not in the raw build tree.
 
+9. **SimpleITK from pip, not conda-forge**: in an env that also has `itk` /
+   `libitk-devel` (needed to build VMTK), conda-forge's `simpleitk` fails to
+   import (`Symbol not found: ...ObjectToObjectOptimizerBaseTemplate...`): the
+   ITK libraries it was built against are not the ones the env ends up with.
+   The pip wheel links ITK statically and is the version 3D Slicer 5.12 ships
+   (2.5.5).
+
+10. **VTK 9.7 changes results**: with conda-forge's VTK 9.7.2 one anatomy test
+    gives a different label (vtk-related geometry). Keep VTK 9.6.2.
+
 ## Versions verified in this guide
 
 | Component | Version |
 |---|---|
-| VMTK | commit `ba7cf0f` ("Adapted to build against VTK 9.6") |
-| VTK | 9.5.2 (conda-forge) |
-| ITK | 5.4.6 (conda-forge, + `libitk-devel` 5.4.6) |
-| Python | 3.11.14 |
+| VMTK | commit `7efa98c` (fork edoardoedr/vmtk; previous build: `ba7cf0f`) |
+| VTK | 9.6.2 (conda-forge; 3D Slicer 5.12's) |
+| ITK | 5.4.8 (conda-forge `libitk-devel`; `itk` 5.4.7) |
+| Python | 3.12.16 |
+| numpy / scipy / SimpleITK | 2.4.6 / 1.17.1 / 2.5.5 (pip) |
 | CMake | via conda-forge `cmake` package |
-| Compiler | Clang 19.1.7 (conda-forge `compilers`) |
+| Compiler | Apple clang (Xcode CLT; `conda run` does not export the env's `CC`/`CXX`) |
 | Platform | macOS osx-arm64 |
