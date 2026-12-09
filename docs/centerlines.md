@@ -32,7 +32,7 @@ The approximate network from the start point, with geometry arrays (length, curv
 
 ## tree: groups, roots, generations
 
-- **Groups**: one per `GroupIds` value, measured on the longest of its distinct cells (`vtkvmtkCenterlineUtilities`). The blanked groups are the bifurcations, the others the branches. Groups shorter than `min_branch_length` (1 mm) are dropped: real trees have hundreds of sub-millimetre stub tracts.
+- **Groups**: one per `GroupIds` value, measured on the longest of its distinct cells (`vtkvmtkCenterlineUtilities`). The blanked groups are the bifurcations, the others the branches. Terminal groups shorter than `min_branch_length` (1 mm) are dropped, iteratively: real trees have hundreds of sub-millimetre stub tracts. A short group inside the tree is kept, since it is the only geometry joining its children to the rest.
 - **Adjacency**: from VMTK's own bookkeeping (`FindAdjacentCenterlineGroupIds`: `TractIds` ± 1 on the same `CenterlineIds`), not from positions.
 - **Roots**: the groups without upstream. The lookup misses the parent of some short tracts, so every orphan but the longest is re-attached to the group whose last point is within `orphan_root_repair_tolerance` (0.5 mm) of its first point.
 - **Generations**: parent branch g, bifurcation g, children g + 1. For the veins a virtual root joins the main trunks (`add_virtual_root_for_veins`).
@@ -61,7 +61,7 @@ On an M2 CPU the centerlines take 2-8 min per structure: artery ~490 s, veins ~4
 | `extraction.max_centerline_outside_fraction` | 0.25 | reject the centerline above this |
 | `extraction.warn_centerline_outside_fraction` | 0.10 | warn above this |
 | `extraction.save_voronoi` | true | write `04_voronoi.vtk` |
-| `tree.min_branch_length` | 1.0 mm | shorter groups are dropped |
+| `tree.min_branch_length` | 1.0 mm | shorter terminal groups are dropped (short groups inside the tree are kept) |
 | `tree.orphan_root_repair_tolerance` | 0.5 mm | |
 | `tree.add_virtual_root_for_veins` | true | |
 | `tree.virtual_root_min_length_fraction` | 0.1 | a vein root goes under the virtual root when its downstream tree is at least this fraction of the longest one |

@@ -118,7 +118,7 @@ class ExtractionConfig:
 @dataclass
 class TreeConfig:
     """centerlines.tree: groups, roots and 05_ files (stages.centerlines.tree)."""
-    min_branch_length: float = 1.0               # mm; shorter groups are dropped
+    min_branch_length: float = 1.0               # mm; shorter terminal groups are dropped
     orphan_root_repair_tolerance: float = 0.5    # mm; orphan groups re-attached by end-point distance
     add_virtual_root_for_veins: bool = True
     virtual_root_min_length_fraction: float = 0.1

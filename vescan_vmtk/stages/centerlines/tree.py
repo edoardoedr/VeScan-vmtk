@@ -5,16 +5,17 @@ CenterlineDisassembly), same calls, so the files are identical.
 On the split centerline (GroupIds/CenterlineIds/TractIds/Blanking, written by the centerline step
 to 05_branch_tree.vtk and read back here):
   - groups: one per GroupId, represented by the longest of its geometrically distinct cells
-    (vtkvmtkCenterlineUtilities.GetGroupUniqueCellIds); groups shorter than min_branch_length
-    are dropped (real trees have hundreds of sub-millimetre stub tracts). Blanked groups
-    (IsGroupBlanked) are the bifurcations, the others the branches;
+    (vtkvmtkCenterlineUtilities.GetGroupUniqueCellIds); terminal groups shorter than
+    min_branch_length are dropped (real trees have hundreds of sub-millimetre stub tracts),
+    short groups inside the tree are kept (see build_groups). Blanked groups (IsGroupBlanked)
+    are the bifurcations, the others the branches;
   - adjacency: FindAdjacentCenterlineGroupIds, i.e. TractIds +-1 on the same CenterlineId:
     topology from VMTK's bookkeeping, not from positions;
   - roots: the groups without upstream. The lookup misses the parent of some short tracts
     (111 of 112 orphans on a real tree, mean 0.36 mm): every orphan but the longest is
     re-attached to the group whose last point is within orphan_root_repair_tolerance of its
-    first point. Orphans that are dropped groups stay roots: one can be the only link into a
-    large subtree (697 of 754 groups on a real tree);
+    first point. Orphans that are dropped groups (terminal spurs) stay roots, with nothing
+    below them;
   - generations, topology JSON (virtual root for the veins) and markups: topology.py.
 Files: 05_branch_models/ (one model per candidate cell, as CenterlineDisassembly),
 05_branch_tree_curves.mrk.json (one curve per branch cell), 05_bifurcation_points.mrk.json,
@@ -96,8 +97,11 @@ class SplitCenterline:
         return out
 
 
-def build_groups(split, min_length):
-    """build_graph's groups: the longest candidate cell of each group, if >= min_length."""
+def build_groups(split, min_length, adjacency):
+    """build_graph's groups: the longest candidate cell of each group, if >= min_length or if a kept
+    group lies downstream of it. A short group inside the tree is the only geometry joining its
+    children to the rest: dropping it left them as pieces detached by up to min_length in
+    05_branch_tree.vtk and, as an orphan root, cut its subtree off the generations."""
     groups = {}
     for gid in split.group_ids:
         cells = split.cells_of(gid)
@@ -107,12 +111,20 @@ def build_groups(split, min_length):
         best = cells[sizes.index(max(sizes))]
         positions, radii = split.geometry(best)
         length = _length(positions)
-        if length < min_length:
-            continue
         groups[gid] = {"group_id": gid, "cell_id": best, "n_candidate_cells": len(cells),
                        "blanked": split.blanked(gid), "positions": positions, "radii": radii,
                        "length": length, "avg_radius": (sum(radii) / len(radii)) if radii else None,
                        "generation": -1}
+    # short groups are dropped only as terminal spurs; repeated, since a dropped spur can leave its
+    # short parent one
+    short = {gid for gid, g in groups.items() if g["length"] < min_length}
+    while True:
+        spurs = {gid for gid in short if not any(c in groups for c in adjacency[gid]["downstream"])}
+        if not spurs:
+            break
+        for gid in spurs:
+            del groups[gid]
+        short -= spurs
     return groups
 
 
@@ -149,8 +161,8 @@ def repair_orphan_roots(groups, adjacency, roots, tolerance):
     return [main] + still
 
 
-def instances(split, groups, min_length):
-    """What is exported: every candidate cell of every kept group (min_length applied per cell)."""
+def instances(split, groups):
+    """What is exported: every candidate cell of every kept group."""
     out = []
     for gid in split.group_ids:
         if gid not in groups:
@@ -158,7 +170,7 @@ def instances(split, groups, min_length):
         cells = split.cells_of(gid)
         for i, cell in enumerate(cells):
             positions, radii = split.geometry(cell)
-            if len(positions) < 2 or _length(positions) < min_length:
+            if len(positions) < 2:
                 continue
             out.append({"group_id": gid, "instance_index": i, "n_instances": len(cells),
                         "blanked": groups[gid]["blanked"], "generation": groups[gid]["generation"],
@@ -211,8 +223,8 @@ def run(paths, cfg, add_virtual_root):
     """The 05_ files from the split in paths.branch_tree (models and markups with paths.debug);
     returns a summary dict. cfg: config.TreeConfig."""
     split = SplitCenterline(read_split(paths.branch_tree))
-    groups = build_groups(split, cfg.min_branch_length)
     adjacency = split.adjacency()
+    groups = build_groups(split, cfg.min_branch_length, adjacency)
     roots = [g for g, links in adjacency.items() if not links["upstream"]]
     if not roots:
         raise ValueError("no group without upstream: the tree root cannot be found")
@@ -231,7 +243,7 @@ def run(paths, cfg, add_virtual_root):
 
     models = []
     if paths.debug:
-        models = instances(split, groups, cfg.min_branch_length)
+        models = instances(split, groups)
         save_models(models, paths.branch_models_dir)
         curves = [m for m in models if not m["blanked"]]
         with open(paths.branch_tree_curves, "w", encoding="utf-8") as f:
