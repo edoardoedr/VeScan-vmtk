@@ -8,6 +8,7 @@ Every script reads the runs from one **datasets file** in [`configs/analysis/`](
 |---|---|
 | `server.json` | vmtk, thalweg (server runs) |
 | `server_with_field.json` | vmtk, thalweg, field |
+| `server_wall.json` | vmtk, thalweg, thalwegwall (thalweg with `prune: "wall"`, `configs/thalweg/*_wall_config.json`; 2026-11-16) |
 | `sample.json`, `sample_with_field.json` | server patients copied here: runs in `Outputs/<dataset>/<pipeline>/<patient>/`, inputs in `Data/<dataset>/<patient>/` (`patients_root`) |
 
 vmtk is always the first run, the baseline. To compare one more run (VMTK seeded at the thalweg endpoints, a run without pruning, ...), add a `label: root` to every dataset: every table gets a column for it.
@@ -25,7 +26,8 @@ statistics_scripts/
 ├── curate_extraction.py                                  split / clean an extraction (pipelines, excluded patients)
 ├── check_unreached_targets.py                            one-off check for NEXT.md 7.4 (one patient)
 └── plots/                                                read an extraction, write analisys/results/<extraction>/
-    ├── report_vmtk_vs_thalweg.py, report_vmtk_vs_field.py    figures and tables.md of a comparison report
+    ├── report_vmtk_vs_thalweg.py, report_vmtk_vs_field.py,   figures and tables.md of a comparison report
+    │   report_vmtk_vs_thalweg_wall.py
     └── fissure_*.py                                          the four fissure-crossing analyses
 ```
 

@@ -203,7 +203,7 @@ VeScan-vmtk/
 ├── tests/vmtk/                    # pytest suite (synthetic surfaces, VMTK on a Y tube)
 ├── docs/                        # one page per stage (surfaces, centerlines, anatomy, surface_labels, clip)
 ├── docs/images/                  # logo, 3D Slicer screenshots
-├── statistics_scripts/aggregate_statistics.py  # statistics.json of many patients -> .xlsx
+├── statistics_scripts/                         # crossing statistics, centerline comparison and plots (see its README)
 ├── ColorTable*_EN.csv             # Slicer colour tables
 ├── BUILD_GUIDE.md                 # building VMTK with Python wrapping
 └── pyproject.toml
