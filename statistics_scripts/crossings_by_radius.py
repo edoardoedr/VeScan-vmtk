@@ -47,6 +47,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import datasets_file                                                   # noqa: E402
+import run_software                                                    # noqa: E402
 
 STRUCTURES = ("artery", "veins", "airways")
 CONTACTS = {frozenset({"RUL", "RML"}): "R-HIF", frozenset({"RUL", "RLL"}): "R-UOIF",
@@ -178,8 +179,10 @@ def write_run_info(path, datasets_path, failed=()):
                                 capture_output=True, text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         commit = None
+    datasets = json.loads(Path(datasets_path).read_text())
+    runs = {name: d.get("runs", {}) for name, d in datasets.get("datasets", {}).items()}
     info = dict(created=datetime.datetime.now().isoformat(timespec="seconds"), command=sys.argv,
-                git_commit=commit, datasets=json.loads(Path(datasets_path).read_text()))
+                git_commit=commit, datasets=datasets, software=run_software.of_inputs(runs))
     path.write_text(json.dumps(info, indent=2))
 
 

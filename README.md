@@ -232,7 +232,7 @@ results_root_dir[/<patient>]/
     final_export_<structure>/
         anatomical_segments.vtk  branch_labeled_surface.vtk  clipped_surface.vtk  cut_centerline.vtk
         statistics.json  statistics.csv        the crossing vessels
-        run_summary.json                       parameters, counts, per-stage results, timings
+        run_summary.json                       parameters, counts, per-stage results, timings, software
         supporting_files/                      read by the later stages
             01_preprocessed.vtk  04_voronoi.vtk  05_branch_tree.vtk  05_branch_tree_topology.json
             06_cut_points.mrk.json

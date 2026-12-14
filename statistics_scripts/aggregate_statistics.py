@@ -290,7 +290,8 @@ def write_xlsx(path, sheets):
 
 def write_run_info(output, inputs):
     """<output>.run.json next to the output: when, with which command and from which folders it
-    was made, so that an extraction can be traced back to its runs."""
+    was made, so that an extraction can be traced back to its runs, and the code that made each run
+    (run_software)."""
     import datetime
     import subprocess
     here = os.path.dirname(os.path.abspath(__file__))
@@ -299,8 +300,10 @@ def write_run_info(output, inputs):
                                 text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         commit = None
+    sys.path.insert(0, here)
+    import run_software                                                    # this folder
     info = dict(created=datetime.datetime.now().isoformat(timespec="seconds"), command=sys.argv,
-                git_commit=commit, inputs=inputs)
+                git_commit=commit, inputs=inputs, software=run_software.of_inputs(inputs))
     with open(os.path.splitext(output)[0] + ".run.json", "w") as f:
         json.dump(info, f, indent=2)
 

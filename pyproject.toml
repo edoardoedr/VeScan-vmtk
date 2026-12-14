@@ -11,7 +11,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vescan-vmtk"
-version = "1.1.1"
+version = "1.1.2"
 description = "VeScan VMTK: centerline trees of the pulmonary arteries, veins and airways with VMTK, anatomical segments and crossing vessels"
 readme = "README.md"
 requires-python = ">=3.12"

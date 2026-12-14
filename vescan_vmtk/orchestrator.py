@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-from vescan_vmtk import io
+from vescan_vmtk import io, provenance
 from vescan_vmtk import paths as pathsmod
 from vescan_vmtk.config import RootConfig
 from vescan_vmtk.lobes import lobe_mask_names
@@ -78,6 +78,7 @@ def run_patient(cfg: RootConfig, patient: str, patient_dir: Path, surfaces_dir: 
         if hasattr(stage, "run_patient"):
             logger.info(f"[{patient}] {name}")
             summary[name] = stage.run_patient(pctx, scfg)
+    summary["software"] = provenance.software()
     summary["timings_s"] = pctx.timings
     io.write_json(pathsmod.patient_summary(results_dir), summary)
 
@@ -104,6 +105,7 @@ def run_structure(cfg: RootConfig, patient: str, patient_dir: Path, surfaces: Su
             summary[name] = stage.run(ctx, scfg)
 
     ctx.timings["total"] = time.time() - t_all
+    summary["software"] = provenance.software()
     summary["timings_s"] = ctx.timings
     io.write_json(paths.summary, summary)
     logger.info(f"{ctx.timings['total']:.1f} s -> {paths.output_dir}/")

@@ -31,7 +31,7 @@ statistics_scripts/
     └── fissure_*.py                                          the four fissure-crossing analyses
 ```
 
-Run from the repo root, in the `vescan` env (plus `pandas openpyxl matplotlib`). No script overwrites an existing output (`--force`), and each writes a `.run.json` with the command, date, git commit and inputs.
+Run from the repo root, in the `vescan` env (plus `pandas openpyxl matplotlib`). No script overwrites an existing output (`--force`), and each writes a `.run.json` with the command, date, git commit and inputs. `compare_centerlines.py`, `crossings_by_radius.py` and `aggregate_statistics.py` also add `software`: per input run, the code that made it, grouped from the `"software"` block of its `patient_summary.json` files (`run_software.py`; runs older than 2026-12-14 have none: `without_record`).
 
 ## The commands
 

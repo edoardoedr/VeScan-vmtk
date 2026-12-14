@@ -69,6 +69,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # the repo root: vescan_field
 
 import datasets_file                                                   # noqa: E402  (this folder)
+import run_software                                                    # noqa: E402  (this folder)
 from line_distance import Lines, distance                              # noqa: E402  (this folder)
 from vescan_field.surface import (cell_areas, cell_array, cell_point_ids, close_if_open, load_surface,
                                   point_array, points, points_inside, representative_cells, triangles)
@@ -399,7 +400,8 @@ def write_report(rows, out, pipelines):
 
 
 def write_run_info(output, inputs, failed):
-    """<output>.run.json: when, with which command, commit and inputs the comparison was made."""
+    """<output>.run.json: when, with which command, commit and inputs the comparison was made, and the
+    code that made each input run (run_software)."""
     import datetime
     import subprocess
     try:
@@ -408,7 +410,7 @@ def write_run_info(output, inputs, failed):
     except (OSError, subprocess.CalledProcessError):
         commit = None
     info = dict(created=datetime.datetime.now().isoformat(timespec="seconds"), command=sys.argv,
-                git_commit=commit, inputs=inputs, failed=failed)
+                git_commit=commit, inputs=inputs, failed=failed, software=run_software.of_inputs(inputs))
     Path(output).with_suffix(".run.json").write_text(json.dumps(info, indent=2))
 
 
